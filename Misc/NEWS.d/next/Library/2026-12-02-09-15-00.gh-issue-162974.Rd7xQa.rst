@@ -1,0 +1,3 @@
+Fix :func:`site.register_readline` to not require the optional
+``backend`` attribute on the imported :mod:`readline` module, which is
+absent in some third-party readline implementations.

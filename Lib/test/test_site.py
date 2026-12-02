@@ -420,6 +420,18 @@ class HelperFunctionsTests(unittest.TestCase):
             PYTHON_HISTORY=filename)
         self.assertEqual(rc, 0)
 
+    def test_register_readline_without_backend(self):
+        # gh-162974: the readline module is not required to expose the
+        # backend attribute (e.g. third-party readline implementations).
+        fake_readline = SimpleNamespace(
+            parse_and_bind=lambda command: None,
+            read_init_file=lambda: None,
+            get_current_history_length=lambda: 1,
+            set_completer=lambda function: None,
+        )
+        with mock.patch.dict(sys.modules, {"readline": fake_readline}):
+            site.register_readline()
+
     def test_trace(self):
         message = "bla-bla-bla"
         for verbose, out in (True, message + "\n"), (False, ""):
