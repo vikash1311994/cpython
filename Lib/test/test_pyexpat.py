@@ -3,11 +3,13 @@
 
 import abc
 import functools
+import pathlib
 import os
 import re
 import sys
 import sysconfig
 import textwrap
+import subprocess
 import unittest
 import traceback
 from io import BytesIO
@@ -1629,6 +1631,44 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(expat.EXPAT_VERSION, 'expat_%d.%d.%d' % expat.version_info)
         self.assertEqual(expat.VERSION_INFO[0], expat.version_info[0])
 
+
+
+class SymbolNamespaceTest(unittest.TestCase):
+    # gh-163701: every global symbol defined by CPython's bundled
+    # libexpat must be PyExpat_-prefixed (Modules/expat/pyexpatns.h),
+    # otherwise a static link against another libexpat fails with
+    # duplicate-symbol errors.
+
+    def _defined_global_symbols(self, archive):
+        out = subprocess.run(
+            ["nm", "-g", "--defined-only", str(archive)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        symbols = set()
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 3 and parts[-2] in "TDBR":
+                symbols.add(parts[-1])
+        return symbols
+
+    @unittest.skipUnless(sys.platform.startswith("linux"),
+                         "requires nm from binutils")
+    def test_bundled_libexpat_symbols_are_prefixed(self):
+        libexpat_a = sysconfig.get_config_var("LIBEXPAT_A")
+        if not libexpat_a:
+            self.skipTest("bundled libexpat not built")
+        srcdir = sysconfig.get_config_var("srcdir") or sysconfig.get_paths()["stdlib"]
+        archive = pathlib.Path(srcdir) / libexpat_a
+        if not archive.is_file():
+            archive = pathlib.Path.cwd() / libexpat_a
+        if not archive.is_file():
+            self.skipTest(f"{libexpat_a} not found (out-of-tree build)")
+        symbols = self._defined_global_symbols(archive)
+        self.assertTrue(symbols)
+        unprefixed = sorted(s for s in symbols if not s.startswith("PyExpat_"))
+        self.assertEqual(unprefixed, [],
+                         "unprefixed global symbols in bundled libexpat: "
+                         + ", ".join(unprefixed))
 
 if __name__ == "__main__":
     unittest.main()

@@ -68,6 +68,8 @@ class Symbol:
             return False
         if self.name.startswith(ALLOWED_PREFIXES):
             return False
+        if self.name.startswith("PyExpat_"):
+            return False
         if self.name in EXCEPTIONS:
             return False
         if not self.library.is_dynamic and self.name.startswith(
@@ -170,6 +172,16 @@ def main():
 
     # Check extension modules like _ssl.cpython-310d-x86_64-linux-gnu.so
     libraries.extend(get_extension_libraries())
+
+    # Check the bundled static libexpat archive (gh-163701): its symbols
+    # are PyExpat_-prefixed rather than Py-prefixed, but they must not
+    # leak unprefixed, or static links against another libexpat clash.
+    try:
+        libexpat = pathlib.Path(sysconfig.get_config_var("LIBEXPAT_A"))
+    except TypeError:
+        libexpat = None
+    if libexpat is not None and libexpat.exists():
+        libraries.append(Library(libexpat, is_dynamic=False))
 
     smelly_symbols = []
     for library in libraries:

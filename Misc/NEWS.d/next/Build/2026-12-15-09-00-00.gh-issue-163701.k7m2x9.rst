@@ -1,0 +1,8 @@
+Prefix the remaining global symbols of the bundled Expat library
+(XML_GetBuffer64, XML_Parse64, XML_ParseBuffer64,
+XML_SetHashSalt16Bytes, XmlGetUtf16{Big,Little}EndianEncoding{,NS},
+xcs*, g_reparseDeferralEnabledDefault and
+_INTERNAL_trim_to_complete_utf8_characters) with PyExpat_ in
+Modules/expat/pyexpatns.h so that statically linking CPython's
+libexpat.a together with another Expat no longer fails with
+duplicate-symbol errors. Extend make smelly to check the archive too.
