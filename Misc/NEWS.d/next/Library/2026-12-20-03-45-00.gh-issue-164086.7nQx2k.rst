@@ -1,0 +1,3 @@
+Fix :func:`email.utils.getaddresses` in strict mode so that an address
+followed by a trailing comma is no longer dropped. A trailing comma is
+permitted by the ``obs-addr-list`` grammar.

@@ -187,6 +187,10 @@ def getaddresses(fieldvalues, *, strict=True):
         v = _strip_quoted_realnames(v)
         # Expected number of addresses: 1 + number of commas
         n += 1 + v.count(',')
+    # A trailing comma is permitted by obs-addr-list and does not introduce
+    # an additional address.
+    if addr.endswith(','):
+        n -= 1
     if len(result) != n:
         return [('', '')]
 

@@ -3423,6 +3423,23 @@ Foo
             ],
         )
 
+    def test_getaddresses_trailing_comma(self):
+        """A trailing comma is permitted by obs-addr-list."""
+        alice = ('', 'a@example.com')
+        bob = ('', 'b@example.com')
+        for fieldvalues, expected in (
+            (['a@example.com,'], [alice]),
+            (['a@example.com ,'], [alice]),
+            (['a@example.com, b@example.com,'], [alice, bob]),
+            (['"Doe, Jane" <a@example.com>,'],
+             [('Doe, Jane', 'a@example.com')]),
+            (['a@example.com', 'b@example.com,'], [alice, bob]),
+        ):
+            with self.subTest(fieldvalues=fieldvalues):
+                self.assertEqual(utils.getaddresses(fieldvalues), expected)
+                self.assertEqual(utils.getaddresses(fieldvalues, strict=False),
+                                 expected)
+
     def test_parsing_errors(self):
         """Test for parsing errors from CVE-2023-27043 and CVE-2019-16056"""
         alice = 'alice@example.org'
