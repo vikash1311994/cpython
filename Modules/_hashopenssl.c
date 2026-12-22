@@ -757,8 +757,14 @@ static PY_EVP_MD *
 get_openssl_evp_md(_hashlibstate *state, PyObject *digestmod, Py_hash_type py_ht)
 {
     const char *name;
+    Py_ssize_t namelen;
     if (PyUnicode_Check(digestmod)) {
-        name = PyUnicode_AsUTF8(digestmod);
+        name = PyUnicode_AsUTF8AndSize(digestmod, &namelen);
+        if (name != NULL && strlen(name) != (size_t)namelen) {
+            // Reject names with embedded null characters.
+            raise_unsupported_algorithm_error(state, digestmod);
+            return NULL;
+        }
     }
     else {
         PyObject *dict = state->constructs;

@@ -1,0 +1,3 @@
+Reject algorithm names containing embedded null characters in
+:func:`hmac.new` and :func:`hmac.digest` instead of silently truncating
+them at the first null character.
