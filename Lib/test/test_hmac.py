@@ -844,6 +844,15 @@ class DigestModTestCaseMixin(CreatorMixin, DigestMixin):
         catcher = self.assert_raises_unknown_digestmod
         self.do_test_constructor_unknown_digestmod(catcher)
 
+    def test_constructor_embedded_null_digestmod(self):
+        # gh-164237: algorithm names must not be truncated at embedded NULs.
+        for digestmod in ('md5\x00sha256', 'MD5\x00sha256', 'sha256\x00'):
+            with self.subTest(digestmod=digestmod):
+                with self.assert_raises_unknown_digestmod():
+                    self.hmac_new(b'key', b'msg', digestmod=digestmod)
+                with self.assert_raises_unknown_digestmod():
+                    self.hmac_digest(b'key', b'msg', digestmod=digestmod)
+
     def do_test_constructor_missing_digestmod(self, catcher):
         for func, args, kwds in self.cases_missing_digestmod_in_constructor():
             with self.subTest(args=args, kwds=kwds), catcher():

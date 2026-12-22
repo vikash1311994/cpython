@@ -568,9 +568,15 @@ find_hash_info_by_name(hmacmodule_state *state,
                        PyObject *name,
                        const py_hmac_hinfo **info)
 {
-    const char *utf8name = PyUnicode_AsUTF8(name);
+    Py_ssize_t namelen;
+    const char *utf8name = PyUnicode_AsUTF8AndSize(name, &namelen);
     if (utf8name == NULL) {
         goto error;
+    }
+    // Reject names with embedded null characters instead of truncating them.
+    if (strlen(utf8name) != (size_t)namelen) {
+        *info = NULL;
+        return 0;
     }
     if (find_hash_info_by_utf8name(state, utf8name, info)) {
         return 1;
@@ -581,12 +587,19 @@ find_hash_info_by_name(hmacmodule_state *state,
     if (lower == NULL) {
         goto error;
     }
-    const char *utf8lower = PyUnicode_AsUTF8(lower);
+    Py_ssize_t lowerlen;
+    const char *utf8lower = PyUnicode_AsUTF8AndSize(lower, &lowerlen);
     if (utf8lower == NULL) {
         Py_DECREF(lower);
         goto error;
     }
-    int found = find_hash_info_by_utf8name(state, utf8lower, info);
+    int found = 0;
+    if (strlen(utf8lower) == (size_t)lowerlen) {
+        found = find_hash_info_by_utf8name(state, utf8lower, info);
+    }
+    else {
+        *info = NULL;
+    }
     Py_DECREF(lower);
     return found;
 
