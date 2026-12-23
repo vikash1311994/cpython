@@ -2903,6 +2903,14 @@ def _refold_without_ew(parse_tree, lines, maxlen, encoding, *, policy):
     return
 
 
+def _contains_ew_disallowed(part):
+    if not getattr(part, 'as_ew_allowed', True):
+        return True
+    if isinstance(part, TokenList):
+        return any(_contains_ew_disallowed(x) for x in part)
+    return False
+
+
 def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
     """Return string of contents of parse_tree folded according to RFC rules.
 
@@ -3004,6 +3012,8 @@ def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
 
         if len(tstr) <= maxlen - len(lines[-1]):
             lines[-1] += tstr
+            if _contains_ew_disallowed(part):
+                last_ew = None
             last_word_is_ew = last_word_is_ew and not bool(tstr.strip(_WSP))
             continue
 
@@ -3040,7 +3050,7 @@ def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
                      if p.token_type == 'ptext' else p
                      for p in newparts] +
                     [ValueTerminal(')', 'ptext')])
-            if not part.as_ew_allowed:
+            if _contains_ew_disallowed(part):
                 wrap_as_ew_blocked += 1
                 newparts.append(end_ew_not_allowed)
             parts = newparts + parts
@@ -3058,6 +3068,8 @@ def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
         else:
             # We can't fold it onto the next line either...
             lines[-1] += tstr
+        if _contains_ew_disallowed(part):
+            last_ew = None
         last_word_is_ew = last_word_is_ew and not bool(tstr.strip(_WSP))
 
     return

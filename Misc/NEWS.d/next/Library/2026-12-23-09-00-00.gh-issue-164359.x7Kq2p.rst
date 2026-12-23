@@ -1,0 +1,2 @@
+Fix a regression in :mod:`email` that could drop an address when folding a
+long address list containing non-ASCII names with no space after a comma.

@@ -3324,6 +3324,19 @@ class TestFolding(TestEmailBase):
             '=?utf-8?q?H=C3=BCbsch?= Kaktus <beautiful@example.com>,\n'
                 ' =?utf-8?q?bei=C3=9Ft_bei=C3=9Ft?= <biter@example.com>\n')
 
+    def test_address_list_with_unicode_names_without_comma_space(self):
+        self._test(parser.get_address_list(
+            'Daniel Nuñez <info@example.com>,'
+                'André García '
+                '<a.very.long.mailbox@customer-support.example.net>,'
+                'Elizabeth Anderson <sales@example.org>')[0],
+            'Daniel =?utf-8?q?Nu=C3=B1ez?= <info@example.com>,'
+                '=?utf-8?q?Andr=C3=A9_Garc?=\n'
+            ' =?utf-8?q?=C3=ADa?= '
+                '<a.very.long.mailbox@customer-support.example.net>,'
+                'Elizabeth\n'
+            ' Anderson <sales@example.org>\n')
+
     def test_address_list_with_unicode_names_in_quotes(self):
         self._test(parser.get_address_list(
             '"Hübsch Kaktus" <beautiful@example.com>, '
