@@ -2209,6 +2209,12 @@ def _proxy_bypass_winreg_override(host, override):
     from fnmatch import fnmatch
 
     host, _ = _splitport(host)
+    # IPv6 hosts are bracketed, but fnmatch() treats brackets as a
+    # character class; compare them without the brackets instead.
+    if host.startswith('[') and host.endswith(']'):
+        match_host = host[1:-1]
+    else:
+        match_host = host
     proxy_override = override.split(';')
     for test in proxy_override:
         test = test.strip()
@@ -2216,8 +2222,12 @@ def _proxy_bypass_winreg_override(host, override):
         if test == '<local>':
             if '.' not in host:
                 return True
-        elif fnmatch(host, test):
-            return True
+        else:
+            # Windows proxy overrides may list IPv6 addresses in brackets.
+            if test.startswith('[') and test.endswith(']') and ':' in test:
+                test = test[1:-1]
+            if fnmatch(match_host, test):
+                return True
     return False
 
 

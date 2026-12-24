@@ -1,0 +1,4 @@
+:func:`!urllib.request.proxy_bypass` now matches IPv6 addresses listed in
+the Windows proxy bypass list.  Previously, brackets in an override entry
+were interpreted as an :mod:`fnmatch` character class, so IPv6 entries
+never matched IPv6 hosts.

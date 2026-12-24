@@ -1958,6 +1958,22 @@ class HandlerTests(unittest.TestCase):
                              % proxy_override)
         self.assertTrue(proxy_bypass("www.example.com", "www.example.com;"))
 
+    def test_winreg_proxy_bypass_ipv6(self):
+        # gh-164437: bracketed IPv6 overrides were treated by fnmatch() as
+        # character classes, so they never matched IPv6 hosts.
+        proxy_bypass = _proxy_bypass_winreg_override
+        for host in ("[2001:db8::1]", "[2001:db8::1]:8080"):
+            for proxy_override in ("[2001:db8::1]", "2001:db8::1",
+                                   "2001:db8::*", "[2001:db8::*]"):
+                self.assertTrue(proxy_bypass(host, proxy_override),
+                                "expected bypass of %s via %r to be true"
+                                % (host, proxy_override))
+
+        # A bracketed IPv6 entry must not match unrelated hosts as a
+        # character class, and other IPv6 addresses must not match.
+        self.assertFalse(proxy_bypass("2", "[2001:db8::1]"))
+        self.assertFalse(proxy_bypass("[2001:db8::2]", "[2001:db8::1]"))
+
     @unittest.skipUnless(sys.platform == 'darwin', "only relevant for OSX")
     def test_osx_proxy_bypass(self):
         bypass = {
